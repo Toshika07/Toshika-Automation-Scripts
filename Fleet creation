@@ -1,0 +1,77 @@
+from playwright.sync_api import sync_playwright
+import random
+import string
+
+def random_alpha(n):
+    return ''.join(random.choices(string.ascii_letters, k=n))
+
+def random_alphanum(n):
+    return ''.join(random.choices(string.ascii_letters + string.digits, k=n))
+
+with sync_playwright() as p:
+    browser = p.chromium.launch(headless=False)
+    page = browser.new_page()
+
+    # OPEN URL
+    page.goto("https://afm2020.com/")
+
+    # LOGIN
+    page.fill("#txtCorporateId", "AFMDEMO")
+    page.fill("#txtUserName", "toshika")
+    page.fill("#txtPassword", "Avaal@555")
+    page.click("#signin")
+
+    # Wait until dashboard/menu loads
+    page.wait_for_selector("#divMenuHTML")
+
+    print("Login Successful")
+
+    # OPEN C PANEL
+    page.click('xpath=//*[@id="divMenuHTML"]/div[1]/ul/li[5]/a/span')
+
+    # OPEN FLEET
+    page.click('xpath=//*[@id="MNU00005"]/ul/li[2]/a')
+
+    # Wait for Add Fleet button
+    page.wait_for_selector("#btnAddFleet")
+    page.click("#btnAddFleet")
+
+    # Fill Fleet Details
+    page.fill("#txtFleetName", random_alpha(4))
+    page.fill("#txtFleetFirstAddress", random_alphanum(8))
+    page.fill("#txtFleetPhone", "(802) 549-6734")
+
+    # -------------------------------
+    # ✅ FIXED STATE SELECTION (Select2)
+    # -------------------------------
+    page.click("#select2-ddlFleetStates-container")
+    page.fill(".select2-search__field", "Ontario")
+    page.wait_for_selector(".select2-results__option")
+    page.click(".select2-results__option")
+
+    # Wait for city dropdown to load after state selection
+    page.wait_for_timeout(2000)
+
+    # -------------------------------
+    # ✅ FIXED CITY SELECTION (Select2)
+    # -------------------------------
+    page.click("#select2-ddlFleetCities-container")
+    page.fill(".select2-search__field", "Brampton")
+    page.wait_for_selector(".select2-results__option")
+    page.click(".select2-results__option")
+
+    # fields
+    page.fill("#txtFleetZip", "12345")
+
+    # Submit
+    page.click("#btnFleetSubmit")
+
+    # Wait for success response (adjust text if needed)
+    page.wait_for_timeout(5000)
+
+    # Screenshot for proof
+    page.screenshot(path="fleet.png")
+
+    print("Fleet Created")
+
+    browser.close()
